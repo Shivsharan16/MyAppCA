@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MyApp.Application.Commands;
@@ -12,6 +13,7 @@ namespace MyApp.Api.Controllers
     public class EmployeesController(ISender sender) : ControllerBase
     {
         [HttpPost("")]
+        [Authorize]
         public async Task<IActionResult> AddEmployeeAsync([FromBody] EmployeeEntity employee)
         {
             var result = await sender.Send(new AddEmployeeCommand(employee));
@@ -19,6 +21,7 @@ namespace MyApp.Api.Controllers
         }
 
         [HttpGet("")]
+        [Authorize]
         public async Task<IActionResult> GetAllEmployeesAsync()
         {
             var result = await sender.Send(new GetAllEmployeesQuery());
@@ -26,6 +29,7 @@ namespace MyApp.Api.Controllers
         }
 
         [HttpGet("{employeeId}")]
+        [Authorize]
         public async Task<IActionResult> GetEmployeeByIdAsync([FromRoute] Guid employeeId)
         {
             var result = await sender.Send(new GetEmployeeByIdQuery(employeeId));
@@ -33,6 +37,7 @@ namespace MyApp.Api.Controllers
         }
 
         [HttpPut("{employeeId}")]
+        [Authorize]
         public async Task<IActionResult> UpdateEmployeeAsync([FromRoute] Guid employeeId, [FromBody] EmployeeEntity employee)
         {
             var result = await sender.Send(new UpdateEmployeeCommand(employeeId, employee));
@@ -40,6 +45,7 @@ namespace MyApp.Api.Controllers
         }
 
         [HttpDelete("{employeeId}")]
+        [Authorize]
         public async Task<IActionResult> DeleteEmployeeAsync([FromRoute] Guid employeeId)
         {
             var result = await sender.Send(new DeleteEmployeeCommand(employeeId));
