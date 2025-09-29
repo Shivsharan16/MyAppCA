@@ -1,0 +1,4 @@
+@MyApp_HostAddress = http://localhost:5209
+### Get all employees
+GET https://localhost:5209/api/employees
+Accept: application/json
