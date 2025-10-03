@@ -7,6 +7,7 @@ using MyApp.Application;
 using MyApp.Infrastructure;
 using MyApp.Infrastructure.Data;
 using System.Text;
+using YourApp.WebApi.Middlewares;
 
 
 namespace MyApp
@@ -17,13 +18,41 @@ namespace MyApp
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowFrontend", policy =>
+                {
+                    policy.WithOrigins("http://localhost:4200")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod()
+                          .AllowCredentials();
+
+                });
+            });
+
+
+
             builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
             builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
            .AddEntityFrameworkStores<AppDbContext>()
            .AddDefaultTokenProviders();
+
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = "Cookies";
+                options.DefaultSignInScheme = "Cookies";
+                options.DefaultChallengeScheme = "Google";
+            })
+             .AddCookie("Cookies")
+             .AddGoogle("Google", options =>
+             {
+                 options.ClientId = "1074338669431-6lc1dftkjlgbn8v4r6eufd42o2r9her4.apps.googleusercontent.com\r\n";
+                 options.ClientSecret = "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\r\n\r\n";
+                 options.CallbackPath = "/signin-google";
+             });
+            builder.Services.AddAuthorization();
 
             // Configure JWT Authentication
             var key = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]);
@@ -60,6 +89,7 @@ namespace MyApp
 
                 c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
+    
         {
             new OpenApiSecurityScheme
             {
@@ -77,33 +107,35 @@ namespace MyApp
             // Add services to the container.
             builder.Services.AddApplicationDI();
             builder.Services.AddInfrastructureDI();
-           
-            
+
+
             builder.Services.AddControllers();
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
 
 
-           builder.Services. AddSwaggerGen();
+            builder.Services.AddSwaggerGen();
 
-             var app = builder.Build();
+            var app = builder.Build();
 
-          // Configure the HTTP request pipeline.
-             if (app.Environment.IsDevelopment())
-             {
-                    app.UseSwagger();
-                    app.UseSwaggerUI();
-             }
-
-             app.UseHttpsRedirection();
-             app.UseAuthentication();
-             app.UseAuthorization();
-
-
-             app.MapControllers();
-
-             app.Run();
+            // Configure the HTTP request pipeline.
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+                app.UseSwagger();
+                app.UseSwaggerUI();
             }
-        
+            app.UseMiddleware<ExceptionMiddleware>();
+            app.UseCors("AllowFrontend");
+            app.UseHttpsRedirection();
+            app.UseAuthentication();
+            app.UseAuthorization();
+
+
+            app.MapControllers();
+
+            app.Run();
         }
-    } 
+
+    }
+}
